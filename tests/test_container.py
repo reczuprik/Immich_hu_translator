@@ -57,6 +57,13 @@ def test_compose_opens_no_port_and_joins_only_immichs_network():
     assert compose_file()['networks']['immich']['external'] is True
 
 
+def test_log_options_name_the_driver_they_belong_to():
+    # without a driver they go to the host's default one, and journald refuses max-size: no container at all
+    for name, service in compose_file()['services'].items():
+        if 'options' in service.get('logging', {}):
+            assert service['logging'].get('driver') == 'json-file', name
+
+
 def test_only_listed_files_reach_the_image_build():
     lines = (ROOT / '.dockerignore').read_text(encoding='utf-8').splitlines()
     rules = [line for line in lines if line and not line.startswith('#')]
