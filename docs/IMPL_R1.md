@@ -137,6 +137,19 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
 - Tests do not require exact model output (S3).
 - Check single photo words with several meanings (`nap` gives "day", not "sun") and settle a rule with the user.
 
+Results (measured 2026-12-28 on the cloud container, `scripts/quality.py`):
+
+| Set | Model alone, as typed | Service |
+|---|---|---|
+| 189 single photo words, the fixed list was made from these | 169 | 181 |
+| 80 more single words, also used for the fixed list | 68 | 77 |
+| 46 queries of S3 | 43 | 43 |
+
+- All misses left in the first two sets are plurals or untranslated `pad` and `lap`. With a leading capital the service scores the same.
+- Main process 39 MB, translator 249 MB peak, first search 0.8 s, then 0.02-0.04 s. For the record only, S8 tests the limits.
+- `scripts/prepare_model.py` makes the model folder and refuses a file with another checksum. The word lists have no version
+  in their address: if the source changes them, the image build stops with that message.
+
 #### S7
 - Design: ADR-0002 point 6 and the typo rule of point 5. Start from `Corrector` in `scripts/translate_bench.py`.
 - Hungarian keyboard typos are test classes of their own: all y/z swapped, one neighbouring key, one accent key. Key rows

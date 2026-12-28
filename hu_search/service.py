@@ -8,7 +8,8 @@ import signal
 from aiohttp import web
 
 from hu_search.config import Settings
-from hu_search.proxy import Rewrite, keep, make_runner
+from hu_search.proxy import Rewrite, make_runner, translated_by
+from hu_search.translator import Translator, worker_command
 
 log = logging.getLogger('hu_search')
 
@@ -23,11 +24,12 @@ async def watch_the_clock(limit: float) -> None:
         faulthandler.cancel_dump_traceback_later()
 
 
-async def serve(settings: Settings, rewrite: Rewrite = keep) -> None:
+async def serve(settings: Settings, rewrite: Rewrite | None = None) -> None:
+    translator = Translator(worker_command(settings.model_dir), settings.text_limit, settings.failure_pause)
     stop = asyncio.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(signum, stop.set)
-    runner = make_runner(settings, rewrite)
+    runner = make_runner(settings, rewrite or translated_by(translator))
     await runner.setup()
     watchdog = asyncio.create_task(watch_the_clock(settings.freeze_limit))
     try:
@@ -37,3 +39,4 @@ async def serve(settings: Settings, rewrite: Rewrite = keep) -> None:
     finally:
         watchdog.cancel()
         await runner.cleanup()
+        await translator.close()

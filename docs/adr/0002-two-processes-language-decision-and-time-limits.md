@@ -45,6 +45,10 @@ Measured in the S4 cloud session (throwaway prototypes):
    Added in S5: a caller that does not finish its request gets 408 after the photo limit, and a redirect from Immich ML
    becomes a 502, so that the caller does not follow it either.
 
+   Made precise in S6: a search waits at most 4 s, its place in the line included. The translator is killed only when one
+   search alone has kept it busy for 4 s, so a queue does not end a healthy process. A search nobody waits for any more is
+   still finished, otherwise the next one would read its answer.
+
    After a 502 or 504 Immich tries the original URL itself. Connections are not reused in either direction. Redirects and
    proxy variables are ignored (SF4).
 4. **`/ping` says yes as long as the main process runs**, also when the translator or Immich ML is stuck. Forwarding still
@@ -78,6 +82,14 @@ Measured in the S4 cloud session (throwaway prototypes):
    | **0.6** | 64/69 | 59/61 |
 
    Still wrong: `cowboy hat`, `santa hat`, `grey hat`, `foggy fog`, `a hat`; accentless `kek to`, `kis to`.
+   Changed in S6: a word typed with accents that the Hungarian list knows is compared with exactly that spelling in English
+   (`tó` is not a way to write `to`). Queries written before the first run (`tests/language_fresh.csv`): Hungarian 51/55,
+   without accents 50/55, English 58/59. Still wrong: `must`, `comb`, `here`, `lap`, accentless `sün`; English `robot`.
+
+   What the model gets (S6): the text in lower case, because phones start with a capital letter and the model is worse at
+   those (single words 150 instead of 169 of 189). A closing dot or an article in front was tried for single words and
+   rejected: the gain on one list was not confirmed on a second one. Single words with a wrong meaning come from a fixed
+   list, `hu_search/photo_words.py`. More than 300 characters are left alone. `scripts/quality.py` prints all scores.
 6. **Correction only for a query already found to be Hungarian** (S3: it damages English), and only for words that are not
    in the Hungarian list as typed. It knows the Hungarian keyboard: first all y and z swapped, then neighbours at one
    edit, where a letter from a neighbouring key (accent keys included, such as é beside l and á) counts more than

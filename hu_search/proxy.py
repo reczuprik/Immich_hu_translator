@@ -13,6 +13,7 @@ import aiohttp
 from aiohttp import web
 
 from hu_search.config import Settings
+from hu_search.form import replaced, text_span
 
 SEARCH_MAX_BYTES = 64 * 1024  # ADR-0002 point 2: a larger request is never a search
 HOP_BY_HOP = frozenset(
@@ -36,12 +37,23 @@ NOT_ADDED = ('Accept', 'Accept-Encoding', 'Content-Type', 'User-Agent')
 
 log = logging.getLogger('hu_search')
 
-# (body, content type) of a search -> what to forward. S5: a stub. S6: language, translation, new form.
-Rewrite = Callable[[bytes, str], Awaitable[tuple[bytes, str]]]
+# (body, content type) of a search -> the body to forward
+Rewrite = Callable[[bytes, str], Awaitable[bytes]]
 
 
-async def keep(body: bytes, content_type: str) -> tuple[bytes, str]:
-    return body, content_type
+async def keep(body: bytes, content_type: str) -> bytes:
+    return body
+
+
+def translated_by(translate: Callable[[str], Awaitable[str | None]]) -> Rewrite:
+    """``translate`` gives the English text, or None to leave the search as it is."""
+
+    async def rewrite(body: bytes, content_type: str) -> bytes:
+        span = text_span(body, content_type)
+        english = await translate(body[slice(*span)].decode())
+        return body if english is None else replaced(body, span, english)
+
+    return rewrite
 
 
 def is_search(body: bytes, content_type: str) -> bool:
@@ -124,17 +136,14 @@ class Proxy:
             content_type = request.headers.get('Content-Type', '')
             if is_search(start, content_type):
                 limit = self.settings.search_limit
-                data, new_type = await self.rewritten(start, content_type)
-                if new_type != content_type:
-                    headers = [(n, v) for n, v in headers if n.lower() != 'content-type']
-                    headers.append(('Content-Type', new_type))
+                data = await self.rewritten(start, content_type)
         else:
             data = rest_after(start, request.content)
             if request.content_length is not None:
                 headers.append(('Content-Length', str(request.content_length)))
         return await self.forward(data, headers, request.query_string, limit)
 
-    async def rewritten(self, body: bytes, content_type: str) -> tuple[bytes, str]:
+    async def rewritten(self, body: bytes, content_type: str) -> bytes:
         """Any failure in text handling forwards the original (SF1)."""
         try:
             async with asyncio.timeout(self.settings.text_limit):
@@ -142,7 +151,7 @@ class Proxy:
         except Exception as failure:
             # the type only: a message could quote the search text
             log.warning('text handling failed (%s), original forwarded', type(failure).__name__)
-            return body, content_type
+            return body
 
     async def forward(self, data, headers, query: str, limit: float) -> web.Response:
         url = self.predict_url + (f'?{query}' if query else '')

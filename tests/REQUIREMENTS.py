@@ -14,18 +14,18 @@ REQUIREMENTS = {
     ),
     'SQ2': ('planned', 'missing accents and typos still give the intended English text'),
     'SQ3': (
-        'planned',
+        'built',
         'English text reaches the model unchanged, whatever the app language; '
         'a single word that is also a Hungarian word counts as Hungarian (D-R1-9)',
     ),
-    'SQ4': ('planned', 'the language tag is forwarded as the app sent it (D-R1-5)'),
+    'SQ4': ('built', 'the language tag is forwarded as the app sent it (D-R1-5)'),
     # Resources (goals 4-5), added by this service, measured on its own processes
     'RS1': ('planned', 'under 400 MB memory while searching'),
     'RS2': ('planned', 'under 60 MB memory when idle'),
     'RS3': ('planned', 'under 1 s added to a search'),
     'RS4': ('planned', 'under 5 s added to the first search after a pause'),
     # Safety (boundaries)
-    'SF1': ('planned', 'any failure in text handling forwards the original request unchanged'),
+    'SF1': ('built', 'any failure in text handling forwards the original request unchanged'),
     'SF2': ('built', 'image requests pass through byte for byte, response included'),
     'SF3': (
         'built',

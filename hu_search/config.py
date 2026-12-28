@@ -12,11 +12,13 @@ class Settings:
     ml_url: str  # the real Immich machine learning service
     host: str = '0.0.0.0'
     port: int = 3003
+    model_dir: str = 'models'  # made by scripts/prepare_model.py
     text_limit: float = 4  # text handling, start and queue included
     connect_limit: float = 3  # connecting to Immich ML
     search_limit: float = 30  # Immich ML answers a search
     photo_limit: float = 240  # Immich ML answers a photo (or anything else)
     freeze_limit: float = 20  # main process frozen
+    failure_pause: float = 60  # no new try after the translator failed
 
 
 def from_env(env: Mapping[str, str]) -> Settings:

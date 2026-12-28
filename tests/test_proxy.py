@@ -264,7 +264,7 @@ def test_only_a_search_reaches_text_handling(request_, searches):
 
     async def record(body, content_type):
         seen.append(body)
-        return body, content_type
+        return body
 
     async def run():
         fake = FakeML(OK)
