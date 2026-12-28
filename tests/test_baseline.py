@@ -122,3 +122,13 @@ def test_memory_is_read_in_mb(tmp_path):
     path.write_text('MemTotal: 8388608 kB\nMemFree: 1024 kB\nMemAvailable: 2097152 kB\n')
     assert baseline.read_memory(path) == {'total_mb': 8192, 'available_mb': 2048}
     assert baseline.read_memory(tmp_path / 'none') is None
+
+
+@pytest.mark.req('SQ1')
+def test_built_in_words_are_used_unless_there_is_an_own_list(tmp_path):
+    own = tmp_path / 'queries.csv'
+    assert baseline.default_input(own) == baseline.BUILT_IN
+    own.write_text('hu,en\n', encoding='utf-8')
+    assert baseline.default_input(own) == own
+    rows = baseline.read_queries(baseline.BUILT_IN)
+    assert sum(bool(r['hu']) for r in rows) == 10 and sum(not r['hu'] for r in rows) == 3

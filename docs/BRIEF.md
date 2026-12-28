@@ -22,7 +22,7 @@ A general translator for any Immich server with Hungarian users. The author's se
 special case: addresses, limits and the model name are settings.
 
 ## Goals
-1. Hungarian searches give results as good as the same search in English (at least 8 of 10 real queries).
+1. Hungarian searches give results as good as the same search in English (at least 8 of 10 general queries, D-R1-7).
 2. Typos and missing accents still find what was meant.
 3. English searches keep working alongside Hungarian, without switching anything, and are no worse than today.
 4. Low resource use: under 400 MB memory while searching, under 60 MB when idle.
@@ -39,6 +39,6 @@ special case: addresses, limits and the model name are settings.
 - Can be removed completely in one step.
 - The unrelated-results tail is out of scope.
 
-## Acceptance inputs (open)
-10 Hungarian searches the family really types (2-3 without accents or with typos) and 3 English ones. They are private:
-they live in `local/` (git-ignored), never in this repo.
+## Acceptance inputs
+10 general Hungarian searches (3 without accents or with a typo) and 3 English ones, in `scripts/baseline_queries.csv`
+(D-R1-7). An own list in `local/queries.csv` (git-ignored) may replace them; it is never committed.

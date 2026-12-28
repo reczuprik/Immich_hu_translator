@@ -10,7 +10,7 @@ REQUIREMENTS = {
     # Search quality (brief goals 1-3)
     'SQ1': (
         'gate',
-        'at least 8 of 10 real Hungarian queries give results as good as the same query in English',
+        'at least 8 of 10 general Hungarian queries give results as good as the same query in English',
     ),
     'SQ2': ('planned', 'missing accents and typos still give the intended English text'),
     'SQ3': (

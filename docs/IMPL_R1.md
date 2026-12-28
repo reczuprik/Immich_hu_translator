@@ -20,7 +20,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
 | S1 | **Scaffold.** Plan, requirement list, `check.py`, `/go` and `/done`, agents, session hook, brief, ADR-0001 | housekeeping | Opus | S | - | WF1, WF2, WF3, PV1 | done (R1-S1) |
-| S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; the user's 13 queries go in `local/`; record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | open |
+| S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; built-in general word list (D-R1-7); record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | open |
 | S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | open |
 | S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | open |
 
@@ -38,7 +38,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
 | S9 | **Container and runbook.** Image, compose file that also works as a Portainer stack, one-page install / remove / after-an-Immich-update checklist | feature | Sonnet | S | S7, S8 | SF4, OP1 | open |
-| S10 | **User gate: at home.** Install, rerun the S2 script on the 13 queries, search and upload a photo with the service hung and stopped, remove and reinstall once | user gate | user | S | S9 | SQ1, OP1 | open |
+| S10 | **User gate: at home.** Install, rerun the S2 script with the same queries, search and upload a photo with the service hung and stopped, remove and reinstall once | user gate | user | S | S9 | SQ1, OP1 | open |
 
 ## 4. Decisions
 
@@ -52,11 +52,13 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 - **D-R1-5 (user, 2026-12-28):** keep the original language tag unless a test shows a difference. S2 runs that test.
 - **D-R1-6 (user, 2026-12-28):** required: images forwarded unchanged, `/ping` answered, own timeout to the real ML
   service, hang test (SF2, SF5, SF3). An upload does not wait for ML, only background jobs do.
+- **D-R1-7 (user, 2026-12-28):** the user writes no queries; the baseline and SQ1 use a general Hungarian word list
+  in the repo. An own list in `local/` stays possible.
 
 ## 5. Step details
 
 #### S2
-- Input: `local/queries.csv` with `hu,en` (3 English-only rows: `hu` empty). The API key and server address come from
+- Input: `scripts/baseline_queries.csv`, or `local/queries.csv` if present (`hu,en`; `hu` empty = English only). The API key and server address come from
   environment variables, never from a file in the repo.
 - Score per pair: overlap of the first 20 results of the Hungarian query with those of the English one. This is a
   proxy: agree with the user what overlap counts as "as good", and let the user judge doubtful pairs by eye.

@@ -2,7 +2,8 @@
 
     IMMICH_URL=http://<immich>:2283 IMMICH_API_KEY=... python3 scripts/baseline.py
 
-Input: local/queries.csv with the header ``hu,en`` (``hu`` empty for an English-only row).
+Input: the general word list in scripts/baseline_queries.csv. Your own list in local/queries.csv replaces it
+(header ``hu,en``, ``hu`` empty for an English-only row).
 Output: local/baseline-<UTC time>/ with report.json and report.html (thumbnails side by side, to judge by eye).
 Both hold private searches and photos: keep them in local/. The console summary names rows by number only.
 API key permissions: asset.read, asset.view. Standard library only.
@@ -24,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+BUILT_IN = ROOT / 'scripts' / 'baseline_queries.csv'
 TOP = 20
 APP_TAG = 'hu-HU'  # what a phone set to Hungarian sends
 IDLE_WAIT = 330  # Immich ML unloads an idle model after 300 s by default
@@ -79,6 +81,10 @@ class Immich:
         except BaselineError:
             return ''
         return f'data:{kind};base64,{base64.b64encode(raw).decode()}'
+
+
+def default_input(own=ROOT / 'local' / 'queries.csv'):
+    return own if own.exists() else BUILT_IN
 
 
 def read_queries(path):
@@ -198,6 +204,7 @@ def html_report(report, thumbnails):
 
 def run(url, key, input_path, out_dir, wait):
     queries = read_queries(input_path)
+    print(f'Queries: {input_path} ({len(queries)} rows)')
     immich = Immich(url, key)
     version = immich.version()
     immich.search(f'a tree {secrets.randbelow(10**9)}', 'en')  # fail on a bad key before the long wait
@@ -223,7 +230,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument('--input', type=Path, default=ROOT / 'local' / 'queries.csv')
+    parser.add_argument('--input', type=Path, default=default_input())
     parser.add_argument('--out', type=Path, default=ROOT / 'local', help='folder for the report folder')
     parser.add_argument(
         '--no-wait', action='store_true', help='skip the cold search time (saves 5.5 minutes)'
