@@ -1,6 +1,6 @@
 # ADR-0001: A Python service in front of Immich machine learning
 
-**Status:** Accepted (2026-12-28). The memory assumption is a guess until step S3 measures it.
+**Status:** Accepted (2026-12-28). The memory assumption was confirmed in step S3 (229 MB peak for the translator).
 **Deciders:** the user and Claude
 
 ## Context

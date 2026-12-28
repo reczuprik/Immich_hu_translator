@@ -21,7 +21,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 |---|---|---|---|---|---|---|---|
 | S1 | **Scaffold.** Plan, requirement list, `check.py`, `/go` and `/done`, agents, session hook, brief, ADR-0001 | housekeeping | Opus | S | - | WF1, WF2, WF3, PV1 | done (R1-S1) |
 | S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; built-in general word list (D-R1-7); record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | done (R1-S2) |
-| S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | open |
+| S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | done (R1-S3) |
 | S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | open |
 
 ### Wave B - build
@@ -107,7 +107,10 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
 - **No translator copes with missing accents or typos.** The correction in S7 is needed for goal 2, not a refinement.
 - Correction damages English (45 -> 36 of 46): the language decision (S6) has to come before it.
 - The prototype is not tuned on the list. Its typical misses: a typo that is itself a frequent word, and inflected words.
-- Cloud verdict: go. The deciding run on the home server is open.
+- **Go** (home server, 2018-class desktop CPU, in a container, 2026-12-28): 23 MB before loading, 229 MB peak, 0.03 s per
+  query (max 0.06 s, 0.43 s for 36 words), first answer 1.21 s, 110 MB after unloading in the process. Hungarian scores
+  equal the cloud run; English is 43/46 as typed and 35/46 corrected (cloud 45 and 36). Outputs can thus differ between
+  machines (cause not checked; int8 arithmetic per CPU is a guess): S6 and S7 tests must not require exact model output.
 
 #### S4
 - Main risk: a hang holds a search or a background job (ADR-0001). Set the timeouts for connect, translate and the
