@@ -132,7 +132,7 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
 #### S6
 - Design: ADR-0002 points 1 (translator process), 5 without the typo rule, 7. Start and kill of the translator, 4 s budget,
   60 s pause after a failure.
-- Start set: `tests/language_queries.csv` and `scripts/translate_queries.csv`. Write new queries before the first run.
+- Start set: `tests/language_queries.csv`, `tests/language_phrases.csv` and `scripts/translate_queries.csv`. Write new queries before the first run.
 - Tests do not require exact model output (S3).
 - Check single photo words with several meanings (`nap` gives "day", not "sun") and settle a rule with the user.
 

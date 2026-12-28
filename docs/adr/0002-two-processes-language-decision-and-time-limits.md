@@ -48,9 +48,12 @@ Measured in the S4 cloud session (throwaway prototypes):
    works then, and a "no" would only send searches around the service, untranslated.
 5. **Language decision: compare how common each word is in Hungarian and in English**, summed over the query. No
    language library, and the app's language is not used. Words without accents are compared with the Hungarian list
-   without accents, and so are words whose accents match nothing. Exactly even, or nothing known: treat as English, forward unchanged. Two additions:
+   without accents, and so are words whose accents match nothing. Exactly even, or nothing known: treat as English,
+   forward unchanged. Three additions:
    - *Hungarian wins a shared word* (user, 2026-12-28): a query of one word is Hungarian if that word makes up at least
      2 in 100 000 of the Hungarian list, however common it is in English. This covers `hat`, `hold`, `park`.
+   - *No word decides alone:* in a query of several words each score (log10 of the ratio) is capped at +-0.6. Without the
+     cap `red hat` and `white van` count as Hungarian, because `hat` and `van` are so common there.
    - *Typos (S7):* a word in neither list is first tried with every y and z swapped (Hungarian and English keyboards differ
      there); if that fails, it counts as its most common neighbour at one edit, in each language.
 
@@ -61,9 +64,17 @@ Measured in the S4 cloud session (throwaway prototypes):
    | **+ typos + Hungarian wins a shared word** | 122/122 | 122/122 | 45/46 | 271/280 |
 
    The price is single English words that are Hungarian words too: `hat`, `van`, `fog`, `ember`, `part`, `level`, `park`,
-   `baby`, `video` on our list. `baby` and `video` come out of the translator the same. In a phrase the other words decide,
-   so `red hat` stays English. If the translation equals the typed text apart from case, the original is forwarded; most
+   `baby`, `video` on our list. `baby` and `video` come out of the translator the same. If the translation equals the typed text apart from case, the original is forwarded; most
    first names end there.
+
+   Phrases built around shared words, the hardest case (`tests/language_phrases.csv`); the table above does not change:
+
+   | Cap | English phrases | Hungarian phrases |
+   |---|---|---|
+   | none | 47/69 | 60/61 |
+   | **0.6** | 64/69 | 59/61 |
+
+   Still wrong: `cowboy hat`, `santa hat`, `grey hat`, `foggy fog`, `a hat`; accentless `kek to`, `kis to`.
 6. **Correction only for a query already found to be Hungarian** (S3: it damages English), and only for words that are not
    in the Hungarian list as typed. It knows the Hungarian keyboard: first all y and z swapped, then neighbours at one
    edit, where a letter from a neighbouring key (accent keys included, such as é beside l and á) counts more than
@@ -99,6 +110,6 @@ Measured in the S4 cloud session (throwaway prototypes):
   single words and decides what to do with them.
 - An English search after a pause also waits for the translator to start (about 1.2 s at home).
 - With Immich ML hanging, a search takes up to 34 s longer than today before Immich tries the original URL.
-- The limit for shared words was chosen after seeing the misses, so its numbers are not an independent test. The queries are in
+- The limit for shared words and the cap were chosen after seeing the misses, so their numbers are not an independent test. The queries are in
   `tests/language_queries.csv`; S6 adds new ones before its first run.
 - The 30 s limit under heavy background jobs is a guess. S10 checks it by searching during a photo import.
