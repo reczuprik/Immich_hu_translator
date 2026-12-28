@@ -22,7 +22,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | S1 | **Scaffold.** Plan, requirement list, `check.py`, `/go` and `/done`, agents, session hook, brief, ADR-0001 | housekeeping | Opus | S | - | WF1, WF2, WF3, PV1 | done (R1-S1) |
 | S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; built-in general word list (D-R1-7); record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | done (R1-S2) |
 | S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | done (R1-S3) |
-| S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | open |
+| S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | done (R1-S4) |
 
 ### Wave B - build
 
@@ -58,6 +58,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   query sent with the app's tag (`hu-HU`).
 - **D-R1-9 (user, 2026-12-28):** a single word that exists in both languages counts as Hungarian (`hat` is six). SQ3 is
   reworded for it; limit and price in ADR-0002 point 5.
+- **D-R1-10 (user, 2026-12-28):** ADR-0002 accepted.
 
 ## 5. Step details
 

@@ -1,6 +1,6 @@
 # ADR-0002: Two processes, word-list language decision, time limits
 
-**Status:** Proposed (2026-12-28), waits for the user's OK.
+**Status:** Accepted (2026-12-28)
 **Deciders:** the user and Claude
 
 ## Context
