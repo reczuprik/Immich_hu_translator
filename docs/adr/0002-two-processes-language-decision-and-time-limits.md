@@ -42,6 +42,9 @@ Measured in the S4 cloud session (throwaway prototypes):
    | Immich ML answers a photo | 240 s | below the 300 s at which Node gives up; a shorter limit would make Immich send the photo again while ML still works on the first | 504 |
    | Main process itself frozen | 20 s | nothing else can end this hang | `faulthandler` ends the process, the container restarts |
 
+   Added in S5: a caller that does not finish its request gets 408 after the photo limit, and a redirect from Immich ML
+   becomes a 502, so that the caller does not follow it either.
+
    After a 502 or 504 Immich tries the original URL itself. Connections are not reused in either direction. Redirects and
    proxy variables are ignored (SF4).
 4. **`/ping` says yes as long as the main process runs**, also when the translator or Immich ML is stuck. Forwarding still

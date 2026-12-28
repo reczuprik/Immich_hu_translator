@@ -8,7 +8,9 @@ version = "0.0.0"
 description = "Local helper that makes Immich smart search understand Hungarian"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "aiohttp>=3.14.5",
+]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
@@ -31,4 +33,5 @@ quote-style = "single"
 testpaths = ["tests"]
 faulthandler_timeout = 60
 addopts = "--strict-markers"
+pythonpath = [".", "tests"]
 markers = ["req(*ids): links a test to requirement IDs in tests/REQUIREMENTS.py"]

@@ -26,16 +26,16 @@ REQUIREMENTS = {
     'RS4': ('planned', 'under 5 s added to the first search after a pause'),
     # Safety (boundaries)
     'SF1': ('planned', 'any failure in text handling forwards the original request unchanged'),
-    'SF2': ('planned', 'image requests pass through byte for byte, response included'),
+    'SF2': ('built', 'image requests pass through byte for byte, response included'),
     'SF3': (
-        'planned',
+        'built',
         'own timeout on every call to the real ML service; a hang there or here ends in an error',
     ),
     'SF4': (
-        'planned',
+        'built',
         'at runtime the service connects only to the configured Immich machine learning address',
     ),
-    'SF5': ('planned', '/ping is answered within the 2 s Immich allows, also while busy or upstream hangs'),
+    'SF5': ('built', '/ping is answered within the 2 s Immich allows, also while busy or upstream hangs'),
     # Operation
     'OP1': ('gate', 'removed by deleting one URL in the Immich settings; Immich then works as before'),
     # Privacy of this repo

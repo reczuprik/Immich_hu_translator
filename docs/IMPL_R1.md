@@ -28,7 +28,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
-| S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | open |
+| S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | done (R1-S5) |
 | S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | open |
 | S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | open |
 | S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | open |
