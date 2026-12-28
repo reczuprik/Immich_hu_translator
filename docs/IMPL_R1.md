@@ -135,6 +135,9 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
 
 #### S7
 - Design: ADR-0002 point 6 and the typo rule of point 5. Start from `Corrector` in `scripts/translate_bench.py`.
+- Hungarian keyboard typos are test classes of their own: all y/z swapped, one neighbouring key, one accent key. Key rows
+  used for the numbers in ADR-0002: `0123456789öüó`, `qwertzuiopőú`, `asdfghjkléáű`, `íyxcvbnm`.
+- Left out until seen in use: accent keys pressed on an English layout, which give punctuation (é becomes `;`).
 
 #### S8
 - Killing the idle translator is the unload. Measure both processes together, with the English list loaded too.

@@ -51,7 +51,8 @@ Measured in the S4 cloud session (throwaway prototypes):
    without accents, and so are words whose accents match nothing. Exactly even, or nothing known: treat as English, forward unchanged. Two additions:
    - *Protected:* if every word is common in English (at least 1 in 100 000), the query stays as typed. This covers `hat`,
      `van` and most first names.
-   - *Typos (S7):* a word in neither list counts as its most common neighbour at one edit, in each language.
+   - *Typos (S7):* a word in neither list is first tried with every y and z swapped (Hungarian and English keyboards differ
+     there); if that fails, it counts as its most common neighbour at one edit, in each language.
 
    | Rule | Hungarian, accents | no accents | one typo | English |
    |---|---|---|---|---|
@@ -63,7 +64,19 @@ Measured in the S4 cloud session (throwaway prototypes):
    `level` stay untranslated; English `ember` and `fog` are translated. All are single words. In a phrase the other words
    decide.
 6. **Correction only for a query already found to be Hungarian** (S3: it damages English), and only for words that are not
-   in the Hungarian list as typed. Details in S7.
+   in the Hungarian list as typed. It knows the Hungarian keyboard: first all y and z swapped, then neighbours at one
+   edit, where a letter from a neighbouring key (accent keys included, such as é beside l and á) counts more than
+   one from a distant key. Measured on the words of our query lists, right word found:
+
+   | Typo | S3 prototype | + y/z swap | + key distance |
+   |---|---|---|---|
+   | All y and z swapped | 34/47 | 46/47 | 46/47 |
+   | One neighbouring key, plain letters | 2643/3184 | 2640/3184 | 2777/3184 |
+   | One neighbouring key, accent key involved | 583/711 | 583/711 | 614/711 |
+   | None (must stay as typed) | 134/136 | 134/136 | 134/136 |
+
+   The neighbouring-key typos were generated from the same key map that the rule uses, so that gain is a best case. The
+   language of fully swapped queries is found in 51 of 52 cases, 48 without the swap. Details in S7.
 7. **Dependencies:** `aiohttp` (server and client in one), `ctranslate2`, `sentencepiece`. The model (OPUS-MT, CC-BY 4.0) and
    the word lists (FrequencyWords, CC-BY-SA 4.0) are fetched and prepared when the image is built, with a fixed version
    and checksum. They are not in the repo, and nothing is downloaded at runtime.
