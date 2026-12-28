@@ -47,7 +47,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   new model, no re-index, no separate app.
 - **D-R1-3 (user, 2026-12-28):** the repo stays public and the tool is generic, not made for one photo library. Nothing
   specific to a home server is committed; `check.py` guards addresses and e-mails (PV1), `local/` is git-ignored.
-- **D-R1-4 (proposed, 2026-12-28):** `/done` merges the session branch into `main`, because each fresh cloud chat starts
+- **D-R1-4 (user, 2026-12-28):** `/done` merges the session branch into `main`, because each fresh cloud chat starts
   from `main`.
 - **D-R1-5 (user, 2026-12-28):** keep the original language tag unless a test shows a difference. S2 runs that test.
 - **D-R1-6 (user, 2026-12-28):** required: images forwarded unchanged, `/ping` answered, own timeout to the real ML
