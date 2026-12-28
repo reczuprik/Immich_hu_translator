@@ -120,11 +120,27 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
   unsure, choose what does least harm to an English search.
 
 #### S5
+- Design: ADR-0002 points 1 (main process only), 2, 3 and 4. Adds `aiohttp`. The translator is a stub here.
 - The fake Immich ML records raw requests; compare the body byte for byte, large images included, streamed not buffered.
-- Faults to test: upstream refused, upstream hangs (accepts, never answers), upstream 500, client gone, translator stuck.
-  In each: `/ping` still answers, and the caller gets an answer or an error within the limit.
+- Faults to test: upstream refused, upstream hangs (accepts, never answers), upstream 500, client gone, translator stuck,
+  main process frozen. In each: the caller gets an answer or an error within the limit, and `/ping` still answers (when
+  frozen: the process ends within 20 s).
+- Tests set short limits; one test checks the defaults against ADR-0002.
+
+#### S6
+- Design: ADR-0002 points 1 (translator process), 5 without the typo rule, 7. Start and kill of the translator, 4 s budget,
+  60 s pause after a failure.
+- Start set: `tests/language_queries.csv` and `scripts/translate_queries.csv`. Write new queries before the first run.
+- Tests do not require exact model output (S3).
+
+#### S7
+- Design: ADR-0002 point 6 and the typo rule of point 5. Start from `Corrector` in `scripts/translate_bench.py`.
+
+#### S8
+- Killing the idle translator is the unload. Measure both processes together, with the English list loaded too.
 
 #### S10
 - Pass: SQ1 at least 8 of 10; the 3 English queries no worse than the S2 baseline; with the service hung and with
   it stopped, a search still returns and an uploaded photo appears and gets indexed.
 - Restart the Immich server between the before and after runs, or its embedding cache hides the change.
+- Search once during a photo import: it must stay within the 30 s limit of ADR-0002.

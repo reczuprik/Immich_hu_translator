@@ -1,0 +1,87 @@
+# ADR-0002: Two processes, word-list language decision, time limits
+
+**Status:** Proposed (2026-12-28), waits for the user's OK.
+**Deciders:** the user and Claude
+
+## Context
+Read in the Immich v4.0.1 source, beyond ADR-0001:
+
+- Any error answer from a URL marks it unhealthy until the next `/ping` (30 s apart). Until then Immich asks the healthy
+  URLs first, so searches go around this service and are not translated.
+- The result of such a search stays in the server's cache of 100 embeddings. An untranslated answer is therefore not
+  only a one-time loss for that query.
+- Immich machine learning closes idle connections after 2 s, so a reused connection can fail under a request.
+- `/predict` for a search has only `entries` and `text`; for a photo `entries` and `image`. If both are there, the
+  image counts.
+
+Measured in the S4 cloud session (throwaway prototypes):
+
+- `aiohttp` proxy, called by Node 22.24 `fetch` as Immich does: 39 MB at start, 41 MB after 160 photos of 12 MB, four at a
+  time. Bodies arrived byte for byte (text, 30 kB, 12 MB). `/ping` took 0.02 s while two requests hung. Refused upstream:
+  502 at once. The limits ended both hanging requests on time.
+- Language decision from the word lists: see the table in point 4.
+
+## Decision
+1. **Two processes.** The main process (`aiohttp`) answers `/ping`, forwards requests and watches the clock. The
+   translator process holds the word lists and the model: it decides the language, corrects, translates, and answers with
+   the English text or "leave it". They exchange one JSON line per request over stdin/stdout.
+   - It starts at the first search and is killed after 300 s without one; that is also the way to unload (S3: unloading
+     inside a process leaves 110 MB). It ends itself when its input closes.
+   - Expected idle memory is the main process alone, about 40 MB of the 60 allowed.
+2. **What is forwarded.** A request of at most 64 KiB with `text` and no `image` is a search. Only for a translated search
+   is a new form built, with `entries` copied as received, so the language tag stays (SQ4). Everything else goes on as the
+   original bytes; larger requests are streamed, not collected.
+3. **Limits.** All are settings with these defaults:
+
+   | Wait | Limit | Why | When it is over |
+   |---|---|---|---|
+   | Text handling, start and queue included | 4 s | home cold start 1.21 s; RS4 allows 5 s | kill the translator, forward the original (SF1) |
+   | After that failure | 60 s without a new try | a broken translator must not cost 4 s per search | original text |
+   | Connect to Immich ML | 3 s | local network | 502 |
+   | Immich ML answers a search | 30 s | a cold search takes a few seconds (S2) | 504 |
+   | Immich ML answers a photo | 240 s | below the 300 s at which Node gives up; a shorter limit would make Immich send the photo again while ML still works on the first | 504 |
+   | Main process itself frozen | 20 s | nothing else can end this hang | `faulthandler` ends the process, the container restarts |
+
+   After a 502 or 504 Immich tries the original URL itself. Connections are not reused in either direction. Redirects and
+   proxy variables are ignored (SF4).
+4. **`/ping` says yes as long as the main process runs**, also when the translator or Immich ML is stuck. Forwarding still
+   works then, and a "no" would only send searches around the service, untranslated.
+5. **Language decision: compare how common each word is in Hungarian and in English**, summed over the query. No
+   language library, and the app's language is not used. Words without accents are compared with the Hungarian list
+   without accents, and so are words whose accents match nothing. Exactly even, or nothing known: treat as English, forward unchanged. Two additions:
+   - *Protected:* if every word is common in English (at least 1 in 100 000), the query stays as typed. This covers `hat`,
+     `van` and most first names.
+   - *Typos (S7):* a word in neither list counts as its most common neighbour at one edit, in each language.
+
+   | Rule | Hungarian, accents | no accents | one typo | English |
+   |---|---|---|---|---|
+   | Frequency only | 120/122 | 118/122 | 33/46 | 276/280 |
+   | + protected | 118/122 | 113/122 | 33/46 | 278/280 |
+   | **+ protected + typos** | 118/122 | 113/122 | 45/46 | 278/280 |
+
+   Remaining misses with the chosen rule: `nap`, `hold`, `motor`, `park` and the accentless `lo`, `to`, `hid`, `ho`,
+   `level` stay untranslated; English `ember` and `fog` are translated. All are single words. In a phrase the other words
+   decide.
+6. **Correction only for a query already found to be Hungarian** (S3: it damages English), and only for words that are not
+   in the Hungarian list as typed. Details in S7.
+7. **Dependencies:** `aiohttp` (server and client in one), `ctranslate2`, `sentencepiece`. The model (OPUS-MT, CC-BY 4.0) and
+   the word lists (FrequencyWords, CC-BY-SA 4.0) are fetched and prepared when the image is built, with a fixed version
+   and checksum. They are not in the repo, and nothing is downloaded at runtime.
+
+## Options considered
+- **One process with a thread for the translator:** a stuck native call cannot be ended, and idle memory misses RS2.
+- **Standard library only:** 18 MB instead of 42 MB after import, but total time limits and streaming would be our own HTTP
+  code on the path of every photo.
+- **Starlette, uvicorn, httpx:** 35 MB after import, more packages for the same job.
+- **No protected words:** wins `nap`, `lo`, `to`, `hid`, `ho`, loses English `hat` and `van`. Rejected because the plan asks for the
+  least harm to English, and S2 showed that most single common Hungarian words work untranslated already.
+- **`/ping` reports the translator's state:** see point 4.
+
+## Consequences
+- A search answered without translation (failure, or during the 30 s after an error) stays that way in Immich's cache until
+  100 other searches or a server restart.
+- An English search after a pause also waits for the translator to start (about 1.2 s at home).
+- With Immich ML hanging, a search takes up to 34 s longer than today before Immich tries the original URL.
+- The protection rule was added after seeing the misses, so its numbers are not an independent test. The queries are in
+  `tests/language_queries.csv`; S6 adds new ones before its first run.
+- The 30 s limit under heavy background jobs is a guess. S10 checks it by searching during a photo import.
