@@ -36,9 +36,9 @@ FAILURES = ['hang', 'die', 'garbage', 'number', 'endless']
 
 
 class Fake:
-    def __init__(self, folder, limit=1.0, pause=60.0, script=SCRIPT):
+    def __init__(self, folder, limit=1.0, pause=60.0, script=SCRIPT, idle=60.0):
         self.log = folder / 'starts'
-        self.translator = Translator([sys.executable, '-c', script, str(self.log)], limit, pause)
+        self.translator = Translator([sys.executable, '-c', script, str(self.log)], limit, pause, idle)
 
     def starts(self):
         return len(self.log.read_text().splitlines()) if self.log.exists() else 0
@@ -64,6 +64,34 @@ def test_one_process_answers_many_searches(tmp_path):
                 f'KÉP {n}' for n in range(5)
             ]
             assert await fake.translator('leave') is None
+            assert fake.starts() == 1
+
+    asyncio.run(run())
+
+
+@pytest.mark.req('RS2')
+def test_idle_process_is_ended_and_the_next_search_starts_a_new_one(tmp_path):
+    async def run():
+        async with Fake(tmp_path, idle=0.3) as fake:
+            await fake.translator('a')
+            pid = fake.translator.process.pid
+            await ended(pid)  # also waits for it to be reaped
+            assert fake.translator.process is None
+            assert await fake.translator('b') == 'B'
+            assert fake.starts() == 2
+
+    asyncio.run(run())
+
+
+@pytest.mark.req('RS2')
+def test_searches_restart_the_idle_time_and_a_busy_process_is_not_ended(tmp_path):
+    async def run():
+        async with Fake(tmp_path, limit=5, idle=0.3) as fake:
+            for _ in range(5):  # 1 s in total, never 0.3 s without a search
+                await fake.translator('a')
+                await asyncio.sleep(0.2)
+            # each takes longer than the idle time, and they queue
+            assert await asyncio.gather(*(fake.translator('slow') for _ in range(3))) == ['SLOW'] * 3
             assert fake.starts() == 1
 
     asyncio.run(run())
@@ -249,7 +277,7 @@ def test_the_real_model():
     """Exact output differs between machines (S3), so only safe words are checked."""
 
     async def run():
-        translator = Translator(worker_command(str(MODEL)), 20, 60)
+        translator = Translator(worker_command(str(MODEL)), 20, 60, 60)
         try:
             assert 'dog' in (await translator('Kutya a hóban')).lower()
             assert await translator('nap') == 'sun'

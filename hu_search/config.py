@@ -19,6 +19,7 @@ class Settings:
     photo_limit: float = 240  # Immich ML answers a photo (or anything else)
     freeze_limit: float = 20  # main process frozen
     failure_pause: float = 60  # no new try after the translator failed
+    idle_limit: float = 300  # no search: the translator is ended to free its memory
 
 
 def from_env(env: Mapping[str, str]) -> Settings:

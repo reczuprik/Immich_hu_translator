@@ -41,6 +41,7 @@ def test_default_limits_are_those_of_adr_0002():
         'search_limit': 30,
         'photo_limit': 240,
         'freeze_limit': 20,
+        'idle_limit': 300,
     }
 
 

@@ -25,7 +25,9 @@ async def watch_the_clock(limit: float) -> None:
 
 
 async def serve(settings: Settings, rewrite: Rewrite | None = None) -> None:
-    translator = Translator(worker_command(settings.model_dir), settings.text_limit, settings.failure_pause)
+    translator = Translator(
+        worker_command(settings.model_dir), settings.text_limit, settings.failure_pause, settings.idle_limit
+    )
     stop = asyncio.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(signum, stop.set)

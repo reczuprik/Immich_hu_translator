@@ -31,7 +31,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | done (R1-S5) |
 | S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | done (R1-S6) |
 | S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | done (R1-S7) |
-| S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | open |
+| S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | done (R1-S8) |
 
 ### Wave C - use it
 
@@ -174,8 +174,26 @@ Results (measured 2026-12-28 on the cloud container, `scripts/quality.py`; "same
 #### S8
 - Killing the idle translator is the unload. Measure both processes together, with the English list loaded too.
 
+Results (measured 2026-12-28 on the cloud container, 3 runs, `uv run pytest tests/test_resources.py -s`; resident memory of
+both processes added, 1 MB = 10^6 bytes; model files dropped from the disk cache before each cold start):
+
+| Limit | Measured | Allowed |
+|---|---|---|
+| RS1 memory while searching, 12 MB photos passing through, peaks added | 315-317 MB | 400 MB |
+| RS2 memory idle, before the first search / after use | 41 / 43-44 MB | 60 MB |
+| RS3 added to a search, slowest of 93 | 0.54-0.66 s | 1 s |
+| RS4 added to the first search, also after an idle unload | 0.76-0.79 s | 5 s |
+
+- The slowest search is the artificial one of 299 characters, all of it model time (0.53 s); median 0.03 s, 95 % under
+  0.05 s.
+- At home the CPU is slower (S3: 0.43 s against 0.30 s for 36 words, start 1.21 s against 0.8 s). Guess: about 0.9 s and
+  1.2 s there. S10 checks it.
+- `tests/test_resources.py` needs the model and is skipped without `models/`.
+
 #### S10
 - Pass: SQ1 at least 8 of 10; the 3 English queries no worse than the S2 baseline; with the service hung and with
   it stopped, a search still returns and an uploaded photo appears and gets indexed.
 - Restart the Immich server between the before and after runs, or its embedding cache hides the change.
 - Search once during a photo import: it must stay within the 30 s limit of ADR-0002.
+- Read the container's memory (`docker stats`) after a search and again 6 minutes later (RS1, RS2 were measured in the
+  cloud).
