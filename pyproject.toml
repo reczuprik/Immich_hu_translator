@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "immich-hu-search"
+version = "0.0.0"
+description = "Local helper that makes Immich smart search understand Hungarian"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["hu_search*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+faulthandler_timeout = 60
+addopts = "--strict-markers"
+markers = ["req(*ids): links a test to requirement IDs in tests/REQUIREMENTS.py"]

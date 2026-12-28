@@ -1,0 +1,95 @@
+# R1 plan - Hungarian search in Immich (2026-12-28)
+
+Goals and boundaries: [BRIEF.md](BRIEF.md). Architecture: [ADR-0001](adr/0001-python-service-in-front-of-immich-ml.md).
+Findings: [REVIEW_R1.md](REVIEW_R1.md).
+
+## 0. Rules for every step
+
+The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
+
+1. Commits `R1-S<n>: ...`. One step per chat: `/go` starts it, `/done` closes it.
+2. The home server is not reachable from a cloud session. A step that needs it gives the user one command or action at a
+   time and waits for the output.
+3. Nothing is built around an unmeasured assumption: S3 can stop or change the plan.
+4. Test queries in the repo are invented. The family's real ones stay in `local/`.
+
+## 1. Steps
+
+### Wave A - groundwork
+
+| Step | Content | Kind | Model | Size | Needs | Req IDs | State |
+|---|---|---|---|---|---|---|---|
+| S1 | **Scaffold.** Plan, requirement list, `check.py`, `/go` and `/done`, agents, session hook, brief, ADR-0001 | housekeeping | Opus | S | - | WF1, WF2, WF3, PV1 | done (R1-S1) |
+| S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; the user's 13 queries go in `local/`; record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | open |
+| S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | open |
+| S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | open |
+
+### Wave B - build
+
+| Step | Content | Kind | Model | Size | Needs | Req IDs | State |
+|---|---|---|---|---|---|---|---|
+| S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | open |
+| S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | open |
+| S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | open |
+| S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | open |
+
+### Wave C - use it
+
+| Step | Content | Kind | Model | Size | Needs | Req IDs | State |
+|---|---|---|---|---|---|---|---|
+| S9 | **Container and runbook.** Image, compose file that also works as a Portainer stack, one-page install / remove / after-an-Immich-update checklist | feature | Sonnet | S | S7, S8 | SF4, OP1 | open |
+| S10 | **User gate: at home.** Install, rerun the S2 script on the 13 queries, search and upload a photo with the service hung and stopped, remove and reinstall once | user gate | user | S | S9 | SQ1, OP1 | open |
+
+## 4. Decisions
+
+- **D-R1-1 (user, 2026-12-28):** the boundary allows one Immich admin setting (the ML URL list).
+- **D-R1-2 (user, 2026-12-28):** the extraction table: Python service in front of Immich ML; HU -> EN translation; no
+  new model, no re-index, no separate app.
+- **D-R1-3 (user, 2026-12-28):** the repo stays public and the tool is generic, not made for one photo library. Nothing
+  specific to a home server is committed; `check.py` guards addresses and e-mails (PV1), `local/` is git-ignored.
+- **D-R1-4 (proposed, 2026-12-28):** `/done` merges the session branch into `main`, because each fresh cloud chat starts
+  from `main`.
+- **D-R1-5 (user, 2026-12-28):** keep the original language tag unless a test shows a difference. S2 runs that test.
+- **D-R1-6 (user, 2026-12-28):** required: images forwarded unchanged, `/ping` answered, own timeout to the real ML
+  service, hang test (SF2, SF5, SF3). An upload does not wait for ML, only background jobs do.
+
+## 5. Step details
+
+#### S2
+- Input: `local/queries.csv` with `hu,en` (3 English-only rows: `hu` empty). The API key and server address come from
+  environment variables, never from a file in the repo.
+- Score per pair: overlap of the first 20 results of the Hungarian query with those of the English one. This is a
+  proxy: agree with the user what overlap counts as "as good", and let the user judge doubtful pairs by eye.
+- Language tag test (D-R1-5): run each English text with `hu-HU` (as the phone sends it) and with `en`, and compare both
+  the results and the user's judgement. No difference: the tag stays. A difference: S4 decides on it.
+- The script also records free memory in the Immich container with the search model loaded.
+- Record warm and cold search time. Immich ML unloads its own model after 300 s idle by default, so a cold search is slow
+  before this service adds anything; RS4 is about the added part.
+- Immich caches the last 100 text embeddings: a repeated query measures the cache.
+
+#### S3
+- Model downloads need `huggingface.co`, which this cloud environment blocks (checked 2026-12-28). Ask for the host with
+  `update_environment` at the start of the step.
+- First candidate: a small dedicated Hungarian-English model (OPUS-MT) on CTranslate2 with int8. That it fits in 400 MB
+  is a guess. Check the licence of each model.
+- Measure the whole process tree, not the model file: idle, loaded, peak during a query. Time on this container is only
+  indicative; the deciding run is on the home server.
+- At least 40 invented queries of 1-4 words. Report accuracy apart for: correct accents, no accents, one typo, English.
+- Output: a table in this section and a go / no-go. No service code.
+
+#### S4
+- Main risk: a hang holds a search or a background job (ADR-0001). Set the timeouts for connect, translate and the
+  forwarded call. The forwarded one must allow for Immich ML loading its model first, so take it from the S2 cold times.
+- Decide what `/ping` answers when the translator is stuck but forwarding works.
+- Words that exist in both languages, and Hungarian without accents, are the hard cases of the language decision. When
+  unsure, choose what does least harm to an English search.
+
+#### S5
+- The fake Immich ML records raw requests; compare the body byte for byte, large images included, streamed not buffered.
+- Faults to test: upstream refused, upstream hangs (accepts, never answers), upstream 500, client gone, translator stuck.
+  In each: `/ping` still answers, and the caller gets an answer or an error within the limit.
+
+#### S10
+- Pass: SQ1 at least 8 of 10; the 3 English queries no worse than the S2 baseline; with the service hung and with
+  it stopped, a search still returns and an uploaded photo appears and gets indexed.
+- Restart the Immich server between the before and after runs, or its embedding cache hides the change.

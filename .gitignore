@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+# Private: real family searches, addresses, measurements on the home server. Never committed (PV1).
+local/
+# Downloaded translation models
+models/
