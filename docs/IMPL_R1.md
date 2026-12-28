@@ -29,7 +29,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
 | S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | done (R1-S5) |
-| S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | open |
+| S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | done (R1-S6) |
 | S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | open |
 | S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | open |
 
@@ -59,6 +59,8 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 - **D-R1-9 (user, 2026-12-28):** a single word that exists in both languages counts as Hungarian (`hat` is six). SQ3 is
   reworded for it; limit and price in ADR-0002 point 5.
 - **D-R1-10 (user, 2026-12-28):** ADR-0002 accepted.
+- **D-R1-11 (user, 2026-12-28):** a search of one word with a wrong or unlikely meaning in the model comes from a fixed list
+  (`hu_search/photo_words.py`, 25 words: `nap` = sun, `levél` = leaf). Words found later are added there.
 
 ## 5. Step details
 
