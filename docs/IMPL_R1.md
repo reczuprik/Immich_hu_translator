@@ -56,6 +56,8 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   in the repo. An own list in `local/` stays possible.
 - **D-R1-8 (user, 2026-12-28):** "as good as English" = at least 15 of the first 20 results shared with the English
   query sent with the app's tag (`hu-HU`).
+- **D-R1-9 (user, 2026-12-28):** a single word that exists in both languages counts as Hungarian (`hat` is six). SQ3 is
+  reworded for it; limit and price in ADR-0002 point 5.
 
 ## 5. Step details
 
@@ -132,6 +134,7 @@ Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/t
   60 s pause after a failure.
 - Start set: `tests/language_queries.csv` and `scripts/translate_queries.csv`. Write new queries before the first run.
 - Tests do not require exact model output (S3).
+- Check single photo words with several meanings (`nap` gives "day", not "sun") and settle a rule with the user.
 
 #### S7
 - Design: ADR-0002 point 6 and the typo rule of point 5. Start from `Corrector` in `scripts/translate_bench.py`.

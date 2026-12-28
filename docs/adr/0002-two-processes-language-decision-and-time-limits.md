@@ -49,20 +49,21 @@ Measured in the S4 cloud session (throwaway prototypes):
 5. **Language decision: compare how common each word is in Hungarian and in English**, summed over the query. No
    language library, and the app's language is not used. Words without accents are compared with the Hungarian list
    without accents, and so are words whose accents match nothing. Exactly even, or nothing known: treat as English, forward unchanged. Two additions:
-   - *Protected:* if every word is common in English (at least 1 in 100 000), the query stays as typed. This covers `hat`,
-     `van` and most first names.
+   - *Hungarian wins a shared word* (user, 2026-12-28): a query of one word is Hungarian if that word makes up at least
+     2 in 100 000 of the Hungarian list, however common it is in English. This covers `hat`, `hold`, `park`.
    - *Typos (S7):* a word in neither list is first tried with every y and z swapped (Hungarian and English keyboards differ
      there); if that fails, it counts as its most common neighbour at one edit, in each language.
 
    | Rule | Hungarian, accents | no accents | one typo | English |
    |---|---|---|---|---|
    | Frequency only | 120/122 | 118/122 | 33/46 | 276/280 |
-   | + protected | 118/122 | 113/122 | 33/46 | 278/280 |
-   | **+ protected + typos** | 118/122 | 113/122 | 45/46 | 278/280 |
+   | + typos | 120/122 | 118/122 | 45/46 | 276/280 |
+   | **+ typos + Hungarian wins a shared word** | 122/122 | 122/122 | 45/46 | 271/280 |
 
-   Remaining misses with the chosen rule: `nap`, `hold`, `motor`, `park` and the accentless `lo`, `to`, `hid`, `ho`,
-   `level` stay untranslated; English `ember` and `fog` are translated. All are single words. In a phrase the other words
-   decide.
+   The price is single English words that are Hungarian words too: `hat`, `van`, `fog`, `ember`, `part`, `level`, `park`,
+   `baby`, `video` on our list. `baby` and `video` come out of the translator the same. In a phrase the other words decide,
+   so `red hat` stays English. If the translation equals the typed text apart from case, the original is forwarded; most
+   first names end there.
 6. **Correction only for a query already found to be Hungarian** (S3: it damages English), and only for words that are not
    in the Hungarian list as typed. It knows the Hungarian keyboard: first all y and z swapped, then neighbours at one
    edit, where a letter from a neighbouring key (accent keys included, such as é beside l and á) counts more than
@@ -86,15 +87,18 @@ Measured in the S4 cloud session (throwaway prototypes):
 - **Standard library only:** 18 MB instead of 42 MB after import, but total time limits and streaming would be our own HTTP
   code on the path of every photo.
 - **Starlette, uvicorn, httpx:** 35 MB after import, more packages for the same job.
-- **No protected words:** wins `nap`, `lo`, `to`, `hid`, `ho`, loses English `hat` and `van`. Rejected because the plan asks for the
-  least harm to English, and S2 showed that most single common Hungarian words work untranslated already.
+- **English wins a shared word** (first proposal): English 278/280, but Hungarian 118/122 and 113/122 without accents.
+  Rejected by the user: the family searches in Hungarian.
+- **A lower limit for shared words (1 in 100 000):** no Hungarian query gained, but `dog`, `sun` and `man` are lost.
 - **`/ping` reports the translator's state:** see point 4.
 
 ## Consequences
 - A search answered without translation (failure, or during the 30 s after an error) stays that way in Immich's cache until
   100 other searches or a server restart.
+- Finding the language is not yet a good translation: the model gives "day" for `nap` alone, not "sun". S6 lists such
+  single words and decides what to do with them.
 - An English search after a pause also waits for the translator to start (about 1.2 s at home).
 - With Immich ML hanging, a search takes up to 34 s longer than today before Immich tries the original URL.
-- The protection rule was added after seeing the misses, so its numbers are not an independent test. The queries are in
+- The limit for shared words was chosen after seeing the misses, so its numbers are not an independent test. The queries are in
   `tests/language_queries.csv`; S6 adds new ones before its first run.
 - The 30 s limit under heavy background jobs is a guess. S10 checks it by searching during a photo import.

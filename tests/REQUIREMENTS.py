@@ -15,7 +15,8 @@ REQUIREMENTS = {
     'SQ2': ('planned', 'missing accents and typos still give the intended English text'),
     'SQ3': (
         'planned',
-        'English text reaches the model unchanged, whatever the app language',
+        'English text reaches the model unchanged, whatever the app language; '
+        'a single word that is also a Hungarian word counts as Hungarian (D-R1-9)',
     ),
     'SQ4': ('planned', 'the language tag is forwarded as the app sent it (D-R1-5)'),
     # Resources (goals 4-5), added by this service, measured on its own processes
