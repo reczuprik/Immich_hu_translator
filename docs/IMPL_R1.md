@@ -20,7 +20,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
 | S1 | **Scaffold.** Plan, requirement list, `check.py`, `/go` and `/done`, agents, session hook, brief, ADR-0001 | housekeeping | Opus | S | - | WF1, WF2, WF3, PV1 | done (R1-S1) |
-| S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; built-in general word list (D-R1-7); record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | open |
+| S2 | **Baseline on the home server.** Script that runs query pairs (Hungarian, English) through the Immich search API and scores them; built-in general word list (D-R1-7); record today's scores and search times | feature (tool) | Sonnet | S-M | S1 | SQ1 | done (R1-S2) |
 | S3 | **Measure translation candidates.** Quality on invented short queries (with accent loss and typos), memory, time, cold start; go / no-go against the limits | spike | Opus | M | S1 | RS1, RS2, RS3, RS4 | open |
 | S4 | **Design the service.** ADR-0002: deciding Hungarian or English, correction, limits against hangs, idle unload, dependencies; ends with the user's OK | design | Opus | S | S2, S3 | SQ2, SQ3, SQ4, SF1, SF3, SF5 | open |
 
@@ -54,6 +54,8 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   service, hang test (SF2, SF5, SF3). An upload does not wait for ML, only background jobs do.
 - **D-R1-7 (user, 2026-12-28):** the user writes no queries; the baseline and SQ1 use a general Hungarian word list
   in the repo. An own list in `local/` stays possible.
+- **D-R1-8 (user, 2026-12-28):** "as good as English" = at least 15 of the first 20 results shared with the English
+  query sent with the app's tag (`hu-HU`).
 
 ## 5. Step details
 
@@ -68,6 +70,10 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 - Record warm and cold search time. Immich ML unloads its own model after 300 s idle by default, so a cold search is slow
   before this service adds anything; RS4 is about the added part.
 - Immich caches the last 100 text embeddings: a repeated query measures the cache.
+- **Outcome (S2 run, overlap only, pictures not judged by eye; full report stays off the repo):** `hu-HU` and `en`
+  give nearly the same results for English text, so the tag stays (D-R1-5). Most single common Hungarian words already
+  pass D-R1-8; phrases, missing accents and typos are the weak cases, so S3 and S7 are judged on those. A cold search
+  takes a few seconds, a warm one well under 1 s.
 
 #### S3
 - Model downloads need `huggingface.co`, which this cloud environment blocks (checked 2026-12-28). Ask for the host with
