@@ -1,4 +1,4 @@
-"""Score the language decision and the translation on our invented queries, with the real model.
+"""Score the language decision, the correction and the translation on our invented queries, with the real model.
 
     uv run python scripts/quality.py [--model models] [--misses]
 
@@ -54,6 +54,17 @@ def main():
             if normal(answer or row['hu']) not in accepted:
                 misses.append(f'{row["hu"]} > {answer}')
         report(f'{Path(name).stem}: translated', len(queries), misses)
+    for name in ('typo_queries', 'typo_queries_check'):
+        queries = rows(f'tests/{name}.csv')
+        for kind in dict.fromkeys(r['kind'] for r in queries):
+            misses = []
+            chosen = [r for r in queries if r['kind'] == kind]
+            for row in chosen:
+                answer = english_for(row['typed'], language, model) or row['typed']
+                expected = english_for(row['meant'], language, model) or row['meant']
+                if normal(answer) not in (normal(expected), normal(model(row['meant']))):
+                    misses.append(f'{row["typed"]} > {answer}')
+            report(f'{name}: {kind}, same English', len(chosen), misses)
 
 
 if __name__ == '__main__':

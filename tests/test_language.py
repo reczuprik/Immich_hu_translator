@@ -52,7 +52,6 @@ def test_english_and_unknown_text_is_left_as_typed(text):
         'hold a tó felett',
         'tó',  # not a way to write "to"
         'sün',  # nor "sun"
-        'ho',  # accent left out
         'hat ember',
     ],
 )

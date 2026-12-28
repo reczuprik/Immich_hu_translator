@@ -23,7 +23,8 @@ def english_for(text: str, language: Language, model: Callable[[str], str]) -> s
     cleaned = ' '.join(unicodedata.normalize('NFC', text).lower().split())
     if len(cleaned) > LONGEST or not language.is_hungarian(cleaned):
         return None
-    english = PHOTO_WORDS.get(cleaned) or model(cleaned).strip()
+    meant = language.corrected(cleaned)
+    english = PHOTO_WORDS.get(cleaned) or PHOTO_WORDS.get(meant) or model(meant).strip()
     return None if english.lower() in ('', cleaned) else english
 
 

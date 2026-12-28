@@ -30,7 +30,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 |---|---|---|---|---|---|---|---|
 | S5 | **Pass-through service.** `/ping` answered, `/predict` forwarded unchanged (images byte for byte), own timeout to the real ML service; hang test and failure tests against a fake Immich ML | feature | Sonnet | M | S4 | SF2, SF3, SF4, SF5 | done (R1-S5) |
 | S6 | **Translate Hungarian text.** Language decision, translation, language tag kept (D-R1-5), original request on any failure | feature | Opus | M | S5 | SQ3, SQ4, SF1 | done (R1-S6) |
-| S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | open |
+| S7 | **Accents and typos.** Correction before translation; invented query set as regression test | feature | Opus | M | S6 | SQ2 | done (R1-S7) |
 | S8 | **Meet the resource limits.** Unload when idle; memory and time tests against the limits | feature | Sonnet | S-M | S6 | RS1, RS2, RS3, RS4 | open |
 
 ### Wave C - use it
@@ -60,7 +60,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   reworded for it; limit and price in ADR-0002 point 5.
 - **D-R1-10 (user, 2026-12-28):** ADR-0002 accepted.
 - **D-R1-11 (user, 2026-12-28):** a search of one word with a wrong or unlikely meaning in the model comes from a fixed list
-  (`hu_search/photo_words.py`, 25 words: `nap` = sun, `levél` = leaf). Words found later are added there.
+  (`hu_search/photo_words.py`, 26 words: `nap` = sun, `levél` = leaf). Words found later are added there.
 
 ## 5. Step details
 
@@ -157,6 +157,19 @@ Results (measured 2026-12-28 on the cloud container, `scripts/quality.py`):
 - Hungarian keyboard typos are test classes of their own: all y/z swapped, one neighbouring key, one accent key. Key rows
   used for the numbers in ADR-0002: `0123456789öüó`, `qwertzuiopőú`, `asdfghjkléáű`, `íyxcvbnm`.
 - Left out until seen in use: accent keys pressed on an English layout, which give punctuation (é becomes `;`).
+
+Results (measured 2026-12-28 on the cloud container, `scripts/quality.py`; "same English" as the correctly typed query):
+
+| Invented queries | Correct words | No accents | y/z swapped | One typo |
+|---|---|---|---|---|
+| Model alone, both sets | 46/46 | 4/28 | 2/22 | 3/40 |
+| `typo_queries.csv`, first run | 21/30 | 15/20 | 15/16 | 22/30 |
+| `typo_queries.csv`, after two fixes made from its misses | 30/30 | 15/20 | 15/16 | 26/30 |
+| `typo_queries_check.csv`, written before those fixes | 16/16 | 7/8 | 6/6 | 7/10 |
+
+- All scores of S6 are unchanged. The two fixes: unlisted Hungarian words were not seen as Hungarian (a gap of S6), and
+  unlisted words with an ending were "corrected".
+- Correction takes about 0.006 s per unknown word, at most 0.13 s for 300 characters. `part` joined the fixed list.
 
 #### S8
 - Killing the idle translator is the unload. Measure both processes together, with the English list loaded too.

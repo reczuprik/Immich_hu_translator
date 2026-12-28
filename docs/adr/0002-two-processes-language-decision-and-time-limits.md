@@ -104,6 +104,30 @@ Measured in the S4 cloud session (throwaway prototypes):
 
    The neighbouring-key typos were generated from the same key map that the rule uses, so that gain is a best case. The
    language of fully swapped queries is found in 51 of 52 cases, 48 without the swap. Details in S7.
+
+   Changed in S7, where the numbers above were rerun on the built code:
+   - *"In the list as typed" protects no word by itself.* The Hungarian list contains accentless spellings (`kek` 66 times,
+     `kék` 16 882) and English words (`to`). Each possible word therefore gets its count times the chance of that mistake,
+     and the highest wins. The chances are constants in `hu_search/language.py`: accent left out 1/10 (1/100 if the
+     query has accents elsewhere), y/z 1/100, one typo 1/10 000, and typos only for a word that is not in the list.
+   - *A correct word can be missing from the list*, and the typo rule would damage it. If it is a known word with an ending
+     (`levendulán`), it stays. Test: 600 rarer correct words taken out of the list one at a time; 437 were changed
+     without this rule, 188 with it. Mostly the changed word is another ending of the same word.
+   - *A word in neither list with Hungarian letters counts as Hungarian* (`kürtőskalács`), and a guessed word counts at
+     most half of a known one in the language decision.
+
+   | Corrected exactly | Queries |
+   |---|---|
+   | Correct words of all older lists stay | 427/430 |
+   | Accents left out | 223/255 |
+   | All y and z swapped | 149/151 |
+   | One neighbouring key, plain letters / accent key involved (generated, best case) | 470/500, 480/500 |
+   | One distant key / letter missing (generated) | 394/500, 362/500 |
+
+   Known price: a word whose other spelling is far more common in film subtitles is changed (`kerek` becomes `kérek`), and
+   short words are often left without their accent (`sor`, `agy`, `szolo`). An accent chance above 1/10 repairs some of
+   these but turns `hat` (six) into `hát`. An English word with a typo is more often taken for Hungarian: 134 instead of
+   113 of 974 generated ones. Not covered: digits hit instead of letters, two typos in one word.
 7. **Dependencies:** `aiohttp` (server and client in one), `ctranslate2`, `sentencepiece`. The model (OPUS-MT, CC-BY 4.0) and
    the word lists (FrequencyWords, CC-BY-SA 4.0) are fetched and prepared when the image is built, with a fixed version
    and checksum. They are not in the repo, and nothing is downloaded at runtime.

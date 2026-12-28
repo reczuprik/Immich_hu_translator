@@ -27,5 +27,20 @@ café 341 4099
 must 220 580931
 cafe 216 6737
 sün 116 0
+az 5515816 155
+kérek 45366 0
+gyerek 41242 0
+vár 32154 0
+kék 16882 0
+párt 3870 0
+part 2316 192248
+gonna 1282 1188190
+gomba 1085 0
+tűzijáték 839 0
+ay 592 7613
+levendula 295 0
+levendulás 55 0
+kek 66 39
+balaton 0 70
 """
 LINES = ['\t225798381\t734777659\n'] + [line.replace(' ', '\t') + '\n' for line in COUNTS.split('\n') if line]

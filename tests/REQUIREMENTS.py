@@ -12,7 +12,7 @@ REQUIREMENTS = {
         'gate',
         'at least 8 of 10 general Hungarian queries give results as good as the same query in English (D-R1-8)',
     ),
-    'SQ2': ('planned', 'missing accents and typos still give the intended English text'),
+    'SQ2': ('built', 'missing accents and typos still give the intended English text'),
     'SQ3': (
         'built',
         'English text reaches the model unchanged, whatever the app language; '

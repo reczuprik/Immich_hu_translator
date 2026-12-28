@@ -22,6 +22,7 @@ PHOTO_WORDS = {  # Hungarian: English           what the model says
     'nevet': 'laughing',  # name
     'óra': 'clock',  # hours
     'park': 'park',  # Park Park
+    'part': 'shore',  # Party: `párt` is far more common, so an accent seems to be missing
     'párizs': 'paris',  # Parisian
     'rom': 'ruins',  # rom
     'róma': 'rome',  # roma
