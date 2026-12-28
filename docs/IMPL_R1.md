@@ -76,14 +76,38 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
   takes a few seconds, a warm one well under 1 s.
 
 #### S3
-- Model downloads need `huggingface.co`, which this cloud environment blocks (checked 2026-12-28). Ask for the host with
-  `update_environment` at the start of the step.
+- OPUS-MT comes from `object.pouta.csc.fi` (the makers' own store, allowed in the cloud environment 2026-12-28);
+  `huggingface.co` is not needed.
 - First candidate: a small dedicated Hungarian-English model (OPUS-MT) on CTranslate2 with int8. That it fits in 400 MB
   is a guess. Check the licence of each model.
 - Measure the whole process tree, not the model file: idle, loaded, peak during a query. Time on this container is only
   indicative; the deciding run is on the home server.
 - At least 40 invented queries of 1-4 words. Report accuracy apart for: correct accents, no accents, one typo, English.
 - Output: a table in this section and a go / no-go. No service code.
+
+Results (measured 2026-12-28 on the cloud container, 1 thread; script `scripts/translate_bench.py`, 46 invented queries in
+`scripts/translate_queries.csv`, answers accepted from a list written before the first run, 36 queries have accents):
+
+| Candidate | Licence | Correct accents | No accents | One typo | English | Memory with word list |
+|---|---|---|---|---|---|---|
+| **OPUS-MT 2022 on CTranslate2 int8, beam 4** | CC-BY 4.0 | 43/46 | 3/36 | 6/46 | 45/46 | 225 MB |
+| OPUS-MT 2019 on CTranslate2 int8, beam 1 | CC-BY 4.0 | 42/46 | 8/36 | 10/46 | 46/46 | 225 MB |
+| Mozilla base-memory on bergamot 0.4.5 | MPL 2.0 (repo licence) | 43/46 | 2/36 | 15/46 | 44/46 | 312 MB |
+| Mozilla tiny on bergamot 0.4.5 | MPL 2.0 (repo licence) | 39/46 | 2/36 | 4/46 | 42/46 | not measured |
+| *Chosen, with prototype correction in front* | list: CC-BY-SA 4.0 | 43/46 | 32/36 | 32/46 | 36/46 | 229 MB peak |
+
+- The first three are equal in quality within the noise of 46 queries. OPUS-MT 2022 on CTranslate2 is preferred for its
+  runtime: wheels for Python 3.12+, released this month. The bergamot wheel is from 2022, stops at Python 3.10 and
+  contacts a website on import (against SF4). `slimt` runs the Mozilla base model with different, worse output.
+- Limits, translator process: 25 MB before loading, 229 MB peak (36-word text included), 0.03 s per query (max 0.05 s,
+  0.30 s for 36 words), 0.8 s from process start to the first answer with the model file dropped from the disk cache.
+  Forced to AVX2: the same within 0.03 s and 1 MB.
+- Unloading inside the process leaves 115 MB, over RS2. Ending the process is what meets it, so S4 should plan a small
+  main process plus a translator process that is ended when idle. The main process comes on top (about 25 MB, guess until S5).
+- **No translator copes with missing accents or typos.** The correction in S7 is needed for goal 2, not a refinement.
+- Correction damages English (45 -> 36 of 46): the language decision (S6) has to come before it.
+- The prototype is not tuned on the list. Its typical misses: a typo that is itself a frequent word, and inflected words.
+- Cloud verdict: go. The deciding run on the home server is open.
 
 #### S4
 - Main risk: a hang holds a search or a background job (ADR-0001). Set the timeouts for connect, translate and the
