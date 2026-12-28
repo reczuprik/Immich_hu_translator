@@ -187,6 +187,16 @@ def search_through(fake, *requests):
     return asyncio.run(run())
 
 
+@pytest.mark.req('OP2')
+@pytest.mark.parametrize(('text', 'outcome'), [('kutya', 'translated'), ('leave', 'left as typed')])
+def test_the_log_says_what_happened_to_a_search_without_its_text(tmp_path, caplog, text, outcome):
+    with caplog.at_level(logging.DEBUG):
+        search_through(Fake(tmp_path), form(entries=ENTRIES, text=text.encode()))
+    messages = [r.getMessage() for r in caplog.records if r.name == 'hu_search']
+    assert f'search: {outcome}' in messages
+    assert not any('kutya' in m or 'KUTYA' in m for m in messages)
+
+
 LANGUAGES = [b'"hu"', b'"hu-HU"', b'"en"', b'null']
 
 

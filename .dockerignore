@@ -1,0 +1,8 @@
+# Only what the image needs: nothing private (local/) can end up in it
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!hu_search
+!scripts/prepare_model.py
+**/__pycache__

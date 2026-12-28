@@ -38,6 +38,7 @@ REQUIREMENTS = {
     'SF5': ('built', '/ping is answered within the 2 s Immich allows, also while busy or upstream hangs'),
     # Operation
     'OP1': ('gate', 'removed by deleting one URL in the Immich settings; Immich then works as before'),
+    'OP2': ('built', 'the log says for each search whether it was translated, never its text'),
     # Privacy of this repo
     'PV1': ('built', 'no private address, e-mail or local/ file is tracked in git'),
     # Workflow tools

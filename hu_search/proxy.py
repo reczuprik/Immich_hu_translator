@@ -51,6 +51,8 @@ def translated_by(translate: Callable[[str], Awaitable[str | None]]) -> Rewrite:
     async def rewrite(body: bytes, content_type: str) -> bytes:
         span = text_span(body, content_type)
         english = await translate(body[slice(*span)].decode())
+        # the outcome only: it shows searches arrive, and the text is private
+        log.info('search: %s', 'left as typed' if english is None else 'translated')
         return body if english is None else replaced(body, span, english)
 
     return rewrite

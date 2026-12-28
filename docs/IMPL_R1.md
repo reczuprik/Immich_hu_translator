@@ -37,7 +37,7 @@ The workflow rules of `CLAUDE.md` apply. Plan-specific rules:
 
 | Step | Content | Kind | Model | Size | Needs | Req IDs | State |
 |---|---|---|---|---|---|---|---|
-| S9 | **Container and runbook.** Image, compose file that also works as a Portainer stack, one-page install / remove / after-an-Immich-update checklist | feature | Sonnet | S | S7, S8 | SF4, OP1 | open |
+| S9 | **Container and runbook.** Image, compose file that also works as a Portainer stack, one-page install / remove / after-an-Immich-update checklist | feature | Sonnet | S | S7, S8 | SF4, OP1 | done (R1-S9) |
 | S10 | **User gate: at home.** Install, rerun the S2 script with the same queries, search and upload a photo with the service hung and stopped, remove and reinstall once | user gate | user | S | S9 | SQ1, OP1 | open |
 
 ## 4. Decisions
@@ -189,6 +189,23 @@ both processes added, 1 MB = 10^6 bytes; model files dropped from the disk cache
 - At home the CPU is slower (S3: 0.43 s against 0.30 s for 36 words, start 1.21 s against 0.8 s). Guess: about 0.9 s and
   1.2 s there. S10 checks it.
 - `tests/test_resources.py` needs the model and is skipped without `models/`.
+
+#### S9
+- `Dockerfile`, `compose.yaml`, `.dockerignore`, `docs/RUNBOOK.md`. No published port: the service joins Immich's network.
+- New for the runbook (OP2): the log says `search: translated` or `search: left as typed`, never the text.
+
+Results (measured 2026-12-28 on the cloud container, built and run with Docker 29):
+
+| What | Measured |
+|---|---|
+| Image, download / on disk | 168 MB / 567 MB |
+| Run through `compose.yaml` on a network without internet | healthy, search translated, 12 MB photo identical |
+| `docker stats`: never searched / peak, 4 parallel 12 MB photos / after idle unload | 29 / 264 / 53 MiB |
+| `docker stop` | 0.2 s, exit 0 |
+
+- Repeat: `docker compose build`, then `HU_SEARCH_IMAGE_TEST=1 uv run pytest tests/test_container.py`.
+- Not verified: deploying as a Portainer stack, and the runbook's clicks in the Immich admin screen (read from its
+  v4.0.1 source). After the idle unload `docker stats` is 56 MB against the 60 MB of RS2: check it at home.
 
 #### S10
 - Pass: SQ1 at least 8 of 10; the 3 English queries no worse than the S2 baseline; with the service hung and with

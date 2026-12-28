@@ -1,0 +1,23 @@
+# Immich Hungarian search, next to a running Immich. Install and remove: docs/RUNBOOK.md
+# Works with `docker compose` in a checkout and as a Portainer stack from this Git repository.
+services:
+  immich-hu-search:
+    build: .
+    image: immich-hu-search:local
+    pull_policy: build  # a redeploy builds the current code; unchanged layers come from the cache
+    container_name: immich-hu-search
+    restart: unless-stopped  # also restarts a frozen process that ended itself (ADR-0002)
+    environment:
+      HU_SEARCH_ML_URL: ${HU_SEARCH_ML_URL:-http://immich-machine-learning:3003}
+    networks: [immich]  # no published port: only containers on Immich's network reach it
+    mem_limit: 600m  # measured peak 277 MB; a leak must not starve Immich
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging:
+      options: {max-size: 10m, max-file: '3'}
+
+networks:
+  immich:
+    external: true
+    name: ${IMMICH_NETWORK:-immich_default}
